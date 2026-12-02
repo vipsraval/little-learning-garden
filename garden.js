@@ -371,6 +371,29 @@ function prepareMathRound(current) {
       ? current.left+' plus '+current.right+' equals '+current.target+'.'
       : current.left+' minus '+current.right+' equals '+current.target+'.';
   }
+  if (lesson.activity === 'near-doubles') {
+    current.target = current.left+current.right;
+    current.doubleNumber = Math.min(current.left,current.right);
+    current.prompt = 'Use the nearby double.';
+    current.instruction = 'The rows are almost equal. Double '+current.doubleNumber+', then add one more.';
+    current.hint = 'Try again. '+current.doubleNumber+' plus '+current.doubleNumber+' is '+(current.doubleNumber*2)+'. One more makes what number?';
+    current.praise = current.left+' plus '+current.right+' equals '+current.target+'. You used a near double!';
+  }
+  if (lesson.activity === 'three-addends') {
+    current.target = current.first+current.second+current.third;
+    current.pairTotal = current.first+current.second;
+    current.prompt = 'How many altogether?';
+    current.instruction = 'Add the first two garden groups. Then add the third group.';
+    current.hint = 'Try again. '+current.first+' plus '+current.second+' is '+current.pairTotal+'. Now add '+current.third+'.';
+    current.praise = current.first+' plus '+current.second+' plus '+current.third+' equals '+current.target+'.';
+  }
+  if (lesson.activity === 'comparison-story') {
+    current.target = Math.abs(current.left-current.right);
+    current.prompt = 'How many '+current.ask+'?';
+    current.instruction = 'The left team has '+current.left+' '+current.thing+'. The right team has '+current.right+'. How many '+current.ask+' does the left team have than the right team?';
+    current.hint = 'Try again. Match one from each team. Count the '+current.target+' that do not have a partner.';
+    current.praise = 'The difference between '+current.left+' and '+current.right+' is '+current.target+'.';
+  }
 }
 
 function checkMathAnswer(value,current) {
@@ -554,6 +577,75 @@ function renderStoryProblemRound(current) {
   appendMathChoices(current);
 }
 
+function renderNearDoublesRound(current) {
+  const board = element('bugs');
+  board.classList.add('math-board','near-doubles-board');
+  const rows = document.createElement('div');
+  rows.className = 'near-double-rows';
+  for (const count of [current.left,current.right]) {
+    const row = document.createElement('div');
+    row.className = 'near-double-row';
+    for (let index=0; index<count; index++) {
+      const flower = document.createElement('span');
+      flower.textContent = '🌺';
+      if (index>=current.doubleNumber) flower.className = 'one-more-flower';
+      row.append(flower);
+    }
+    rows.append(row);
+  }
+  const strategy = document.createElement('p');
+  strategy.className = 'strategy-note';
+  strategy.textContent = 'Double '+current.doubleNumber+' is '+(current.doubleNumber*2)+' · one more makes ?';
+  const equation = document.createElement('div');
+  equation.className = 'equation-text';
+  equation.textContent = current.left+' + '+current.right+' = ?';
+  board.append(rows,strategy,equation);
+  appendMathChoices(current);
+}
+
+function renderThreeAddendsRound(current) {
+  const board = element('bugs');
+  board.classList.add('math-board','three-addends-board');
+  const groups = document.createElement('div');
+  groups.className = 'three-groups';
+  for (const [index,count] of [current.first,current.second,current.third].entries()) {
+    const group = document.createElement('div');
+    group.className = index<2 ? 'addend-group easy-pair' : 'addend-group last-group';
+    group.textContent = '🌱'.repeat(count);
+    group.setAttribute('aria-label','group of '+count+' seeds');
+    groups.append(group);
+  }
+  const strategy = document.createElement('p');
+  strategy.className = 'strategy-note';
+  strategy.textContent = current.first+' + '+current.second+' = '+current.pairTotal+' · then add '+current.third;
+  const equation = document.createElement('div');
+  equation.className = 'equation-text';
+  equation.textContent = current.first+' + '+current.second+' + '+current.third+' = ?';
+  board.append(groups,strategy,equation);
+  appendMathChoices(current);
+}
+
+function renderComparisonStoryRound(current) {
+  const board = element('bugs');
+  board.classList.add('math-board','comparison-story-board');
+  const teams = document.createElement('div');
+  teams.className = 'comparison-teams';
+  for (const [label,count] of [['Left team',current.left],['Right team',current.right]]) {
+    const team = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = label+' · '+count;
+    const pictures = document.createElement('span');
+    pictures.textContent = current.emoji.repeat(count);
+    team.append(name,pictures);
+    teams.append(team);
+  }
+  const note = document.createElement('p');
+  note.className = 'strategy-note';
+  note.textContent = 'Match the teams. Count the friends without a partner.';
+  board.append(teams,note);
+  appendMathChoices(current);
+}
+
 function finishRound(message,spokenMessage=message) {
   finishedRound = true;
   answered++;
@@ -586,7 +678,7 @@ function renderRound() {
   element('feedback').classList.remove('success-feedback');
   element('next').hidden = true;
   element('bugs').replaceChildren();
-  element('bugs').classList.remove('ten-frame','letter-board','alphabet-board','math-board','compare-board','equation-board','number-line-board','fact-family-board','doubles-board','missing-board','story-board');
+  element('bugs').classList.remove('ten-frame','letter-board','alphabet-board','math-board','compare-board','equation-board','number-line-board','fact-family-board','doubles-board','missing-board','story-board','near-doubles-board','three-addends-board','comparison-story-board');
   element('choices').replaceChildren();
   if (lesson.activity === 'ten-frame') renderTenFrameRound(current);
   else if (lesson.activity === 'letter-choice') renderLetterRound(current);
@@ -598,6 +690,9 @@ function renderRound() {
   else if (lesson.activity === 'doubles') renderDoublesRound(current);
   else if (lesson.activity === 'missing-addend') renderMissingAddendRound(current);
   else if (lesson.activity === 'story-problem') renderStoryProblemRound(current);
+  else if (lesson.activity === 'near-doubles') renderNearDoublesRound(current);
+  else if (lesson.activity === 'three-addends') renderThreeAddendsRound(current);
+  else if (lesson.activity === 'comparison-story') renderComparisonStoryRound(current);
   else renderCountRound(current);
   if (!element('parentTools').hidden) {
     const firstMatch = lesson.rounds.findIndex(item => item.letter===current.letter);
