@@ -394,6 +394,13 @@ function prepareMathRound(current) {
     current.hint = 'Try again. Match one from each team. Count the '+current.target+' that do not have a partner.';
     current.praise = 'The difference between '+current.left+' and '+current.right+' is '+current.target+'.';
   }
+  if (lesson.activity === 'science-quiz') {
+    current.target = current.answer;
+    current.instruction = 'Study the picture and choose the best answer.';
+    current.spokenInstruction = current.prompt+' Your choices are: '+current.choices.join('. ')+'.';
+    current.hint = 'Try again. '+current.clue;
+    current.praise = current.explanation;
+  }
 }
 
 function checkMathAnswer(value,current) {
@@ -646,6 +653,23 @@ function renderComparisonStoryRound(current) {
   appendMathChoices(current);
 }
 
+function renderScienceQuizRound(current) {
+  const board = element('bugs');
+  board.classList.add('science-board');
+  const visual = document.createElement('div');
+  visual.className = 'science-visual';
+  visual.textContent = current.visual;
+  visual.setAttribute('aria-hidden','true');
+  const note = document.createElement('p');
+  note.textContent = 'Think like a scientist. Look for evidence before you choose.';
+  board.append(visual,note);
+  for (const [index,value] of current.choices.entries()) {
+    const choice = makeButton(String.fromCharCode(65+index)+'. '+value,() => checkMathAnswer(value,current));
+    choice.className = 'science-choice';
+    element('choices').append(choice);
+  }
+}
+
 function finishRound(message,spokenMessage=message) {
   finishedRound = true;
   answered++;
@@ -662,7 +686,7 @@ function finishRound(message,spokenMessage=message) {
     store('garden.round.'+lesson.id,null);
     stopTimer();
   } else store('garden.round.'+lesson.id,String(roundIndex+1));
-  element('next').textContent = last ? 'Back to my garden' : lesson.activity==='alphabet-card' ? 'Next letter' : 'Next garden';
+  element('next').textContent = last ? 'Back to my garden' : lesson.activity==='alphabet-card' ? 'Next letter' : lesson.activity==='science-quiz' ? 'Next question' : 'Next garden';
   element('next').hidden = false;
 }
 
@@ -672,13 +696,13 @@ function renderRound() {
   prepareAlphabetRound(current);
   currentRound = current;
   finishedRound = false;
-  element('round').textContent = (lesson.activity==='alphabet-card' ? 'Letter ' : 'Garden ')+(roundIndex+1)+' of '+lesson.rounds.length;
+  element('round').textContent = (lesson.activity==='alphabet-card' ? 'Letter ' : lesson.activity==='science-quiz' ? 'Question ' : 'Garden ')+(roundIndex+1)+' of '+lesson.rounds.length;
   element('prompt').textContent = current.prompt;
   element('feedback').textContent = current.instruction;
   element('feedback').classList.remove('success-feedback');
   element('next').hidden = true;
   element('bugs').replaceChildren();
-  element('bugs').classList.remove('ten-frame','letter-board','alphabet-board','math-board','compare-board','equation-board','number-line-board','fact-family-board','doubles-board','missing-board','story-board','near-doubles-board','three-addends-board','comparison-story-board');
+  element('bugs').classList.remove('ten-frame','letter-board','alphabet-board','math-board','compare-board','equation-board','number-line-board','fact-family-board','doubles-board','missing-board','story-board','near-doubles-board','three-addends-board','comparison-story-board','science-board');
   element('choices').replaceChildren();
   if (lesson.activity === 'ten-frame') renderTenFrameRound(current);
   else if (lesson.activity === 'letter-choice') renderLetterRound(current);
@@ -693,6 +717,7 @@ function renderRound() {
   else if (lesson.activity === 'near-doubles') renderNearDoublesRound(current);
   else if (lesson.activity === 'three-addends') renderThreeAddendsRound(current);
   else if (lesson.activity === 'comparison-story') renderComparisonStoryRound(current);
+  else if (lesson.activity === 'science-quiz') renderScienceQuizRound(current);
   else renderCountRound(current);
   if (!element('parentTools').hidden) {
     const firstMatch = lesson.rounds.findIndex(item => item.letter===current.letter);
@@ -823,7 +848,7 @@ function navigate() {
     element('lessonKicker').textContent = subject.eyebrow;
     element('lessonTitle').textContent = lesson.title;
     element('listen').textContent = subject.id==='gujarati' ? '🔊 સાંભળો' : '🔊 Read to me';
-    document.querySelector('.tracker-finished span').textContent = lesson.activity==='alphabet-card' ? 'Letters learned' : 'Gardens finished';
+    document.querySelector('.tracker-finished span').textContent = lesson.activity==='alphabet-card' ? 'Letters learned' : lesson.activity==='science-quiz' ? 'Questions answered' : 'Gardens finished';
     startTracker(roundIndex);
     prepareParentTools();
     renderRound();
